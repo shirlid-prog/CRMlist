@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תהליך העברה ל-Onboarding - ניהול לקוחות מרובים בענן</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Hebrew/English professional typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for beautiful, clean modern icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: #f8fafc;
+        }
+        .font-poppins {
+            font-family: 'Poppins', sans-serif;
+        }
+        /* Custom scrollbar for better UI experience */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col pb-12">
+
+    <!-- Header Area -->
+    <header class="bg-gradient-to-r from-blue-900 to-indigo-950 text-white shadow-lg relative overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-blue-700/20 via-transparent to-transparent"></div>
+        <div class="max-w-6xl mx-auto px-4 py-6 relative z-10">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                <div>
+                    <span class="bg-blue-500/30 text-blue-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider font-poppins font-semibold">Onboarding Handover Stage</span>
+                    <h1 class="text-3xl font-extrabold mt-1 tracking-tight">פורטל העברת לקוחות ל-Onboarding</h1>
+                    <p class="text-blue-200/80 text-base mt-1 font-light">בקרה, אימות וניהול צ'ק-ליסט מרובה לקוחות מסונכרן בזמן אמת לכלל הצוות</p>
+                </div>
+                <!-- General Progress Wheel/Indicator -->
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 flex items-center gap-5 border border-white/10 self-start md:self-center">
+                    <div class="relative w-16 h-16 flex items-center justify-center">
+                        <!-- SVG Circular Progress -->
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="32" cy="32" r="28" class="stroke-white/10" stroke-width="5" fill="transparent"/>
+                            <circle id="global-progress-circle" cx="32" cy="32" r="28" class="stroke-emerald-400 transition-all duration-500" stroke-width="5" fill="transparent" stroke-dasharray="175.9" stroke-dashoffset="175.9"/>
+                        </svg>
+                        <span id="global-progress-percent" class="absolute font-poppins text-lg font-bold text-white">0%</span>
+                    </div>
+                    <div>
+                        <div class="text-xs text-blue-300 font-semibold">התקדמות הלקוח הפעיל</div>
+                        <div class="text-sm text-white font-bold mt-0.5"><span id="completed-count">0</span> מתוך <span id="total-count">0</span> שלבים</div>
+                        <div class="text-xs text-emerald-300 font-medium mt-1">
+                            <span id="active-client-label">מטעין נתונים...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-6xl w-full mx-auto px-4 mt-8 flex-grow">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Client Management Panel (4 cols) -->
+            <div class="lg:col-span-4 flex flex-col gap-6">
+                
+                <!-- Add New Client Block -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-blue-600"></i>
+                        הוספת לקוח חדש למעקב
+                    </h3>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-client-name" placeholder="שם החברה / הלקוח..." 
+                               class="flex-grow text-sm px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 transition-colors bg-slate-50/50">
+                        <button onclick="createNewClient()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition-all shadow-xs">
+                            הוסף
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Client List Block -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col flex-grow min-h-[300px]">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-users text-blue-600"></i>
+                            לקוחות בטיפול (<span id="clients-count">0</span>)
+                        </h3>
+                        <button onclick="exportAllClientsData()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold" title="גיבוי כלל הנתונים">
+                            <i class="fa-solid fa-download ml-1"></i>גיבוי הכל
+                        </button>
+                    </div>
+
+                    <!-- Client Search -->
+                    <div class="relative mb-3">
+                        <input type="text" id="search-clients" placeholder="חיפוש לקוח..." oninput="renderClientsList()"
+                               class="w-full text-xs px-3 py-2 pr-8 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3 top-2.5 text-slate-400 text-xs"></i>
+                    </div>
+
+                    <!-- List Container -->
+                    <div id="clients-list" class="flex flex-col gap-2 overflow-y-auto max-h-[350px] pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Central Checklist Card (8 cols) -->
+            <div class="lg:col-span-8 flex flex-col gap-6">
+                
+                <!-- Action bar / Notification -->
+                <div id="connection-status-bar" class="bg-emerald-50 border-r-4 border-emerald-600 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div id="status-icon-bg" class="bg-emerald-100 text-emerald-700 w-10 h-10 rounded-full flex items-center justify-center shrink-0 relative">
+                            <i id="status-icon" class="fa-solid fa-cloud text-lg"></i>
+                            <span id="status-ping" class="absolute top-1 right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></span>
+                        </div>
+                        <div>
+                            <h3 id="status-title" class="font-bold text-emerald-950 text-base">סנכרון ענן משותף פעיל</h3>
+                            <p id="status-desc" class="text-emerald-800 text-sm">הנתונים מסונכרנים אוטומטית בין כל חברי הצוות העובדים על המערכת.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportActiveClientProgress()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold px-4 py-2 rounded-lg text-sm transition-all flex items-center gap-2 shadow-xs">
+                            <i class="fa-solid fa-file-export text-slate-500"></i>ייצוא דוח מעבר
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Checklist Card -->
+                <div id="active-checklist-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <!-- Header of card -->
+                    <div class="px-6 py-5 border-b border-slate-100 bg-blue-50/50 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="bg-blue-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">
+                                <i class="fa-solid fa-clipboard-user text-lg"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-bold text-blue-950" id="checklist-header-title">צ'ק-ליסט העברה ל-Onboarding</h2>
+                                <span class="text-xs text-slate-500" id="progress-text">טוען משימות...</span>
+                            </div>
+                        </div>
+                        <span id="badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-400 text-white transition-all duration-300">0%</span>
+                    </div>
+
+                    <!-- Task List Area -->
+                    <div id="checklist-container" class="p-6 flex flex-col gap-4">
+                        <!-- Checklist tasks will render here dynamically via JavaScript -->
+                    </div>
+
+                    <!-- Permanent Highlighted Reminder Block -->
+                    <div class="mx-6 mb-6 p-4 bg-amber-50 border-r-4 border-amber-500 rounded-lg flex items-start gap-3">
+                        <div class="bg-amber-100 text-amber-800 p-2 rounded-full text-sm shrink-0">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-amber-900 text-sm">תזכורת חשובה לצוות:</h4>
+                            <p class="text-amber-800 text-xs mt-1 leading-relaxed">
+                                נא לא לשכוח לעדכן כל פעולה שמתבצעת ללקוח בתוך קייס ה-CRM שלו בזמן אמת. 
+                                <br>
+                                <span class="font-semibold">במידה וצריך לפתוח קייס חדש</span> — נפתח קייס חדש ונדאג לעדכן בו את כל הפרטים.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Transfer Ready Notice (Hidden until 100%) -->
+                    <div id="ready-notice" class="hidden p-6 bg-emerald-50 border-t border-emerald-100 flex flex-col items-center text-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shadow-xs">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-emerald-900 text-lg">תיק הלקוח תקין ומאושר להעברה!</h3>
+                            <p class="text-emerald-700 text-sm max-w-lg mt-0.5">כל בדיקות השלמות, קייסי ההקמה, ה-Opportunities ופרטי האשראי של <strong id="ready-notice-client">הלקוח</strong> אומתו במלואם. ניתן להעביר רשמית לצוות ה-Onboarding.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State (Shown when no client is selected) -->
+                <div id="empty-state-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center flex flex-col items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-users-slash"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-lg">לא נבחר לקוח פעיל</h3>
+                        <p class="text-slate-500 text-sm max-w-md mt-1">אנא בחרו לקוח קיים מהרשימה בצד ימין, או הקימו כרטיס לקוח חדש כדי להתחיל בתהליך הבקרה וההעברה.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-16 border-t border-slate-200 py-8 bg-white text-center">
+        <div class="max-w-6xl mx-auto px-4 text-slate-500 text-sm">
+            <p class="font-semibold text-slate-700 mb-1">CRM Handover Portal - Multi-Client Cloud Edition</p>
+            <p>שמרו על בסיס נתונים נקי ומדויק מהיום הראשון של הלקוח בחברה.</p>
+        </div>
+    </footer>
+
+    <!-- Export Modal Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <div id="toast-icon-container" class="w-8 h-8 rounded-full flex items-center justify-center text-lg"></div>
+        <div>
+            <p id="toast-message" class="font-semibold text-sm"></p>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Imports & App logic as module -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Core checklist tasks metadata
+        const tasksData = [
+            { id: "handover-1", text: "קבלת קייס פתוח ממנהל המכירות לצוות ה-Onboarding." },
+            { id: "handover-2", text: "בדיקת תקינות ושלמות כרטיס הלקוח: לוודא שיש ח.פ., שם איש קשר וטלפון, מידע קצר, פירוט רכישות ופרטי כרטיס אשראי." },
+            { id: "handover-3", text: "לוודא כי קיימים כלל המסמכים הדרושים להקמה ובפרט טופס הצעת המחיר החתום." },
+            { id: "handover-4", text: "במידה ויש חיובים: לוודא כי נשלח טאסק לפיננסי לחיוב ראשוני של ההקמה." },
+            { id: "handover-5", text: "קיים קייס הקמה הכולל פירוט מלא של הרכישות והדרישות שהוגדרו ללקוח." },
+            { id: "handover-6", text: "קיים Opportunity מפורט הכולל קטלוג מלא של כלל המוצרים והשירותים שנרכשו." },
+            { id: "handover-7", text: "ה-Opportunity משויך באופן תקין ל-קייס ההקמה." },
+            { id: "handover-8", text: "וידוא הזנת הנתונים במערכת לצורך הצגת תמונת מצב אחידה, מדויקת ובזמן אמת בדשבורד ה-Onboarding הניהולי המרכזי." }
+        ];
+
+        // Global state and firebase references
+        let clientsState = {};
+        let activeClientId = "";
+        let currentUser = null;
+        let useCloud = false;
+
+        // Custom Toast UI message builder (Defined globally to prevent scope reference errors)
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon-container');
+
+            if (!toast || !toastMsg || !toastIcon) return;
+
+            toastMsg.innerText = message;
+
+            if (type === "success") {
+                toastIcon.className = "w-8 h-8 rounded-full flex items-center justify-center text-lg bg-emerald-100 text-emerald-600";
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+            } else if (type === "info") {
+                toastIcon.className = "w-8 h-8 rounded-full flex items-center justify-center text-lg bg-blue-100 text-blue-600";
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
+            }
+
+            // Reveal Animation
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3500);
+        }
+        window.showToast = showToast;
+
+        // Initialize Firebase safely
+        let db, auth;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                useCloud = true;
+                console.log("Firebase initialized successfully.");
+            } else {
+                console.log("No firebase configuration found. Falling back to local Storage.");
+            }
+        } catch (error) {
+            console.warn("Could not connect to Firebase, falling back to LocalStorage:", error);
+            useCloud = false;
+        }
+
+        // Local Storage fallback functions
+        function loadFromLocalStorage() {
+            try {
+                const storedState = localStorage.getItem('crm_multi_onboarding_state');
+                if (storedState) {
+                    clientsState = JSON.parse(storedState);
+                } else {
+                    clientsState = {
+                        "demo-client-1": {
+                            id: "demo-client-1",
+                            name: "חברת פיילוט לדוגמה",
+                            checkedState: { "handover-1": true, "handover-2": true },
+                            notesState: { "handover-2": "ח.פ אומת, כרטיס אשראי מעודכן" },
+                            createdAt: new Date().toISOString()
+                        }
+                    };
+                }
+                
+                const savedActiveId = localStorage.getItem('crm_handover_active_id');
+                if (savedActiveId && clientsState[savedActiveId]) {
+                    activeClientId = savedActiveId;
+                } else {
+                    const keys = Object.keys(clientsState);
+                    activeClientId = keys.length > 0 ? keys[0] : "";
+                }
+            } catch (e) {
+                console.error("Local load failed:", e);
+                clientsState = {};
+            }
+        }
+
+        function saveToLocalStorageFallback() {
+            try {
+                localStorage.setItem('crm_multi_onboarding_state', JSON.stringify(clientsState));
+                if (activeClientId) {
+                    localStorage.setItem('crm_handover_active_id', activeClientId);
+                }
+            } catch (e) {
+                console.error("Local save failed:", e);
+            }
+        }
+
+        // Authenticate employee safely (Rule 3)
+        const initAuth = async () => {
+            if (!useCloud) return;
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        // Start Auth Listeners & initialize UI
+        if (useCloud) {
+            initAuth().catch(err => {
+                console.error("Auth initialization failed:", err);
+                window.showToast("שגיאה בחיבור לענן המאובטח", "info");
+            });
+
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    setupRealtimeSync();
+                } else {
+                    document.getElementById('active-client-label').innerText = "לא מחובר לחשבון";
+                }
+            });
+        } else {
+            // Apply Local Storage Fallback setup immediately
+            setTimeout(() => {
+                // Adjust status bar UI for local storage
+                const statusBar = document.getElementById('connection-status-bar');
+                const statusIconBg = document.getElementById('status-icon-bg');
+                const statusIcon = document.getElementById('status-icon');
+                const statusPing = document.getElementById('status-ping');
+                const statusTitle = document.getElementById('status-title');
+                const statusDesc = document.getElementById('status-desc');
+
+                if (statusBar) {
+                    statusBar.className = "bg-amber-50 border-r-4 border-amber-500 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm";
+                    statusIconBg.className = "bg-amber-100 text-amber-700 w-10 h-10 rounded-full flex items-center justify-center shrink-0 relative";
+                    statusIcon.className = "fa-solid fa-hard-drive text-lg";
+                    if (statusPing) statusPing.remove();
+                    statusTitle.className = "font-bold text-amber-950 text-base";
+                    statusTitle.innerText = "שמירה מקומית פעילה";
+                    statusDesc.className = "text-amber-800 text-sm";
+                    statusDesc.innerText = "הקובץ רץ במצב לא מקוון. הנתונים שלכם יישמרו בבטחה בדפדפן זה.";
+                }
+
+                loadFromLocalStorage();
+                renderClientsList();
+                renderChecklist();
+                calculateProgress();
+            }, 50);
+        }
+
+        // Setup real-time listener (Rule 1 & Rule 2)
+        function setupRealtimeSync() {
+            // Public path strictly using RULE 1
+            const clientsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'clients');
+            
+            onSnapshot(clientsCollectionRef, (snapshot) => {
+                clientsState = {};
+                snapshot.forEach((docSnap) => {
+                    clientsState[docSnap.id] = docSnap.data();
+                });
+
+                // Set last active client from local preferences if available
+                const savedActiveId = localStorage.getItem('crm_handover_active_id');
+                const clientIds = Object.keys(clientsState);
+
+                if (clientIds.length > 0) {
+                    if (savedActiveId && clientsState[savedActiveId]) {
+                        activeClientId = savedActiveId;
+                    } else if (!activeClientId || !clientsState[activeClientId]) {
+                        activeClientId = clientIds[0];
+                    }
+                } else {
+                    activeClientId = "";
+                }
+
+                renderClientsList();
+                renderChecklist();
+                calculateProgress();
+            }, (error) => {
+                console.error("Sync error:", error);
+                window.showToast("שגיאה בסנכרון הנתונים בזמן אמת", "info");
+            });
+        }
+
+        // Save a specific client changes to cloud
+        async function saveClientToCloud(clientId) {
+            if (!clientId || !clientsState[clientId]) return;
+            
+            if (!useCloud) {
+                saveToLocalStorageFallback();
+                return;
+            }
+
+            if (!currentUser) return;
+            try {
+                const clientDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'clients', clientId);
+                await setDoc(clientDocRef, clientsState[clientId]);
+            } catch (e) {
+                console.error("Cloud save failed:", e);
+                window.showToast("שגיאה בשמירת השינויים לענן", "info");
+            }
+        }
+
+        // Create a new client profile
+        async function createNewClient() {
+            const input = document.getElementById('new-client-name');
+            const name = input.value.trim();
+            
+            if (!name) {
+                window.showToast("אנא הזינו שם חברה תקין", "info");
+                return;
+            }
+
+            const id = 'client-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            
+            const newClient = {
+                id: id,
+                name: name,
+                checkedState: {},
+                notesState: {},
+                createdAt: new Date().toISOString()
+            };
+
+            clientsState[id] = newClient;
+            activeClientId = id;
+            input.value = "";
+
+            if (useCloud) {
+                try {
+                    const clientDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'clients', id);
+                    await setDoc(clientDocRef, newClient);
+                    localStorage.setItem('crm_handover_active_id', id);
+                    window.showToast(`הלקוח "${name}" נוסף לענן`, "success");
+                } catch (e) {
+                    console.error("Failed to add client:", e);
+                    window.showToast("שגיאה בהקמת הלקוח בענן", "info");
+                }
+            } else {
+                saveToLocalStorageFallback();
+                renderClientsList();
+                renderChecklist();
+                calculateProgress();
+                window.showToast(`הלקוח "${name}" נוסף בהצלחה`, "success");
+            }
+        }
+
+        // Delete client profile
+        async function deleteClient(id, event) {
+            if (event) event.stopPropagation(); 
+            
+            const clientName = clientsState[id] ? clientsState[id].name : "הלקוח";
+            
+            if (confirm(`האם אתם בטוחים שברצונכם למחוק את פרופיל הלקוח "${clientName}"?`)) {
+                if (useCloud) {
+                    if (!currentUser) return;
+                    try {
+                        const clientDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'clients', id);
+                        await deleteDoc(clientDocRef);
+                        
+                        if (activeClientId === id) {
+                            activeClientId = "";
+                            localStorage.removeItem('crm_handover_active_id');
+                        }
+                        window.showToast(`הלקוח "${clientName}" נמחק מהשרת`, "info");
+                    } catch (e) {
+                        console.error("Failed to delete client:", e);
+                        window.showToast("שגיאה במחיקת הלקוח מהענן", "info");
+                    }
+                } else {
+                    delete clientsState[id];
+                    if (activeClientId === id) {
+                        const remainingIds = Object.keys(clientsState);
+                        activeClientId = remainingIds.length > 0 ? remainingIds[0] : "";
+                    }
+                    saveToLocalStorageFallback();
+                    renderClientsList();
+                    renderChecklist();
+                    calculateProgress();
+                    window.showToast(`הלקוח "${clientName}" נמחק`, "info");
+                }
+            }
+        }
+
+        // Switch active client view
+        function switchClient(id) {
+            activeClientId = id;
+            localStorage.setItem('crm_handover_active_id', id);
+            
+            renderClientsList();
+            renderChecklist();
+            calculateProgress();
+            
+            if (clientsState[id]) {
+                window.showToast(`עברת לכרטיס הלקוח: ${clientsState[id].name}`, "success");
+            }
+        }
+
+        // Calculate progress percentage for a specific client
+        function getClientProgressPercent(client) {
+            if (!client) return 0;
+            let completed = 0;
+            tasksData.forEach(task => {
+                if (client.checkedState && client.checkedState[task.id]) {
+                    completed++;
+                }
+            });
+            return tasksData.length > 0 ? Math.round((completed / tasksData.length) * 100) : 0;
+        }
+
+        // Render left sidebar clients list
+        function renderClientsList() {
+            const container = document.getElementById('clients-list');
+            const searchVal = document.getElementById('search-clients').value.toLowerCase().trim();
+            container.innerHTML = '';
+
+            const clientsArr = Object.values(clientsState).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            let renderedCount = 0;
+
+            clientsArr.forEach(client => {
+                if (searchVal && !client.name.toLowerCase().includes(searchVal)) {
+                    return; // Filter by search query
+                }
+                
+                renderedCount++;
+                const isSelected = client.id === activeClientId;
+                const percent = getClientProgressPercent(client);
+                
+                const item = document.createElement('div');
+                item.onclick = () => switchClient(client.id);
+                item.className = `p-3 rounded-xl border text-right cursor-pointer transition-all duration-200 relative group ${
+                    isSelected 
+                    ? 'bg-blue-50 border-blue-300 shadow-xs' 
+                    : 'bg-white border-slate-100 hover:bg-slate-50'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-bold text-sm ${isSelected ? 'text-blue-900' : 'text-slate-700'} truncate max-w-[180px]">
+                            ${client.name}
+                        </span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                                percent === 100 
+                                ? 'bg-emerald-100 text-emerald-800' 
+                                : (percent > 0 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-500')
+                            }">
+                                ${percent}%
+                            </span>
+                            <button onclick="deleteClient('${client.id}', event)" class="opacity-0 group-hover:opacity-100 text-rose-500 hover:text-rose-700 text-xs p-1 transition-opacity" title="מחיקת לקוח">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Minimal Progress Bar -->
+                    <div class="w-full bg-slate-100 rounded-full h-1 mt-1.5">
+                        <div class="h-1 rounded-full transition-all duration-300 ${percent === 100 ? 'bg-emerald-500' : 'bg-blue-500'}" style="width: ${percent}%"></div>
+                    </div>
+                `;
+
+                container.appendChild(item);
+            });
+
+            document.getElementById('clients-count').innerText = Object.keys(clientsState).length;
+
+            if (renderedCount === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-xs">
+                        <i class="fa-solid fa-folder-open text-lg mb-1 block"></i>
+                        לא נמצאו לקוחות מתאימים
+                    </div>
+                `;
+            }
+        }
+
+        // Render Checklist for active client
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            const activeCard = document.getElementById('active-checklist-card');
+            const emptyState = document.getElementById('empty-state-card');
+            
+            if (!activeClientId || !clientsState[activeClientId]) {
+                activeCard.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                document.getElementById('active-client-label').innerText = "אין לקוח פעיל";
+                return;
+            }
+
+            activeCard.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            const activeClient = clientsState[activeClientId];
+            document.getElementById('active-client-label').innerText = `לקוח פעיל: ${activeClient.name}`;
+            document.getElementById('checklist-header-title').innerText = `צ'ק-ליסט העברה: ${activeClient.name}`;
+            document.getElementById('ready-notice-client').innerText = activeClient.name;
+
+            container.innerHTML = ''; // Clear previous
+
+            tasksData.forEach(task => {
+                const isChecked = !!(activeClient.checkedState && activeClient.checkedState[task.id]);
+                const noteText = (activeClient.notesState && activeClient.notesState[task.id]) || "";
+                
+                const taskItem = document.createElement('div');
+                taskItem.className = `p-4 rounded-xl border transition-all duration-300 ${isChecked ? 'bg-slate-50/80 border-emerald-200 shadow-xs' : 'bg-white border-slate-100 hover:border-slate-200'}`;
+                taskItem.id = `task-container-${task.id}`;
+                
+                taskItem.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="flex items-center h-6">
+                            <input id="checkbox-${task.id}" 
+                                   type="checkbox" 
+                                   ${isChecked ? 'checked' : ''} 
+                                   onclick="toggleTask('${task.id}')"
+                                   class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 focus:ring-offset-0 cursor-pointer transition-colors">
+                        </div>
+                        <div class="flex-grow">
+                            <label for="checkbox-${task.id}" class="text-sm md:text-base font-medium select-none cursor-pointer leading-relaxed transition-colors ${isChecked ? 'text-slate-400 line-through' : 'text-slate-700'}" id="label-${task.id}">
+                                ${task.text}
+                            </label>
+                            
+                            <!-- Toggle Note Button -->
+                            <div class="mt-2 flex items-center gap-2">
+                                <button onclick="toggleNoteInput('${task.id}')" class="text-xs text-slate-400 hover:text-blue-600 font-medium transition-colors flex items-center gap-1">
+                                    <i class="fa-regular fa-comment-dots"></i>
+                                    <span>${noteText ? 'עריכת הערה' : 'הוספת הערה/אחראי'}</span>
+                                </button>
+                                ${noteText ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-blue-500"></span>` : ''}
+                            </div>
+
+                            <!-- Note Input field (Hidden/Visible) -->
+                            <div id="note-wrapper-${task.id}" class="${noteText ? 'block' : 'hidden'} mt-2">
+                                <div class="flex gap-2">
+                                    <input type="text" 
+                                           id="note-input-${task.id}" 
+                                           value="${noteText}" 
+                                           placeholder="רשמו הערה, ח.פ, שם אחראי או פרטי אשראי..." 
+                                           onchange="saveNote('${task.id}')"
+                                           class="flex-grow text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 transition-colors bg-slate-50/50">
+                                    <button onclick="clearNote('${task.id}')" class="text-xs text-rose-500 hover:text-rose-700 font-bold px-2" title="מחיקת הערה">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                                ${noteText ? `
+                                    <div class="mt-1.5 text-xs text-blue-800 bg-blue-50 px-2.5 py-1.5 rounded-lg inline-block font-light">
+                                        <strong>הערה:</strong> ${noteText}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(taskItem);
+            });
+        }
+
+        // Toggle task status for active client
+        function toggleTask(taskId) {
+            if (!activeClientId || !clientsState[activeClientId]) return;
+            
+            const activeClient = clientsState[activeClientId];
+            if (!activeClient.checkedState) activeClient.checkedState = {};
+
+            const checkbox = document.getElementById(`checkbox-${taskId}`);
+            const label = document.getElementById(`label-${taskId}`);
+            const container = document.getElementById(`task-container-${taskId}`);
+            
+            activeClient.checkedState[taskId] = checkbox.checked;
+            
+            if (checkbox.checked) {
+                label.classList.add('text-slate-400', 'line-through');
+                container.classList.remove('bg-white', 'border-slate-100', 'hover:border-slate-200');
+                container.classList.add('bg-slate-50/80', 'border-emerald-200');
+            } else {
+                label.classList.remove('text-slate-400', 'line-through');
+                container.classList.add('bg-white', 'border-slate-100', 'hover:border-slate-200');
+                container.classList.remove('bg-slate-50/80', 'border-emerald-200');
+            }
+
+            saveClientToCloud(activeClientId);
+            calculateProgress();
+            renderClientsList(); // Refresh sidebar progress bars
+        }
+
+        // Toggle note UI input block
+        function toggleNoteInput(taskId) {
+            const wrapper = document.getElementById('note-wrapper-' + taskId);
+            if (wrapper.classList.contains('hidden')) {
+                wrapper.classList.remove('hidden');
+                document.getElementById('note-input-' + taskId).focus();
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        // Save note text for active client
+        function saveNote(taskId) {
+            if (!activeClientId || !clientsState[activeClientId]) return;
+            
+            const activeClient = clientsState[activeClientId];
+            if (!activeClient.notesState) activeClient.notesState = {};
+
+            const noteVal = document.getElementById('note-input-' + taskId).value.trim();
+            if (noteVal) {
+                activeClient.notesState[taskId] = noteVal;
+            } else {
+                delete activeClient.notesState[taskId];
+            }
+            
+            saveClientToCloud(activeClientId);
+            renderChecklist();
+            calculateProgress();
+            window.showToast("ההערה נשמרה בהצלחה", "success");
+        }
+
+        // Clear existing note
+        function clearNote(taskId) {
+            if (!activeClientId || !clientsState[activeClientId]) return;
+            
+            document.getElementById('note-input-' + taskId).value = "";
+            delete clientsState[activeClientId].notesState[taskId];
+            
+            saveClientToCloud(activeClientId);
+            renderChecklist();
+            calculateProgress();
+            window.showToast("ההערה נמחקה", "info");
+        }
+
+        // Calculation of Progress
+        function calculateProgress() {
+            if (!activeClientId || !clientsState[activeClientId]) {
+                document.getElementById('completed-count').innerText = "0";
+                document.getElementById('total-count').innerText = "0";
+                document.getElementById('global-progress-percent').innerText = "0%";
+                document.getElementById('global-progress-circle').style.strokeDashoffset = 175.9;
+                return;
+            }
+
+            const activeClient = clientsState[activeClientId];
+            const totalTasks = tasksData.length;
+            let completedTasks = 0;
+
+            tasksData.forEach(task => {
+                if (activeClient.checkedState && activeClient.checkedState[task.id]) {
+                    completedTasks++;
+                }
+            });
+
+            // Update local card texts
+            const progressText = document.getElementById('progress-text');
+            const badge = document.getElementById('badge');
+            
+            if (progressText && badge) {
+                progressText.innerText = `${completedTasks} מתוך ${totalTasks} שלבים הושלמו`;
+                const percent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                badge.innerText = `${percent}%`;
+                
+                // Style the badge based on progress level
+                badge.className = "text-xs font-bold px-2.5 py-1 rounded-full text-white transition-all duration-300";
+                if (percent === 100) {
+                    badge.classList.add('bg-emerald-600');
+                    document.getElementById('ready-notice').classList.remove('hidden');
+                } else {
+                    document.getElementById('ready-notice').classList.add('hidden');
+                    if (percent > 0) {
+                        badge.classList.add('bg-blue-600');
+                    } else {
+                        badge.classList.add('bg-slate-400');
+                    }
+                }
+            }
+
+            // Update Header Stats
+            document.getElementById('total-count').innerText = totalTasks;
+            document.getElementById('completed-count').innerText = completedTasks;
+
+            const globalPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            document.getElementById('global-progress-percent').innerText = `${globalPercent}%`;
+
+            // Adjust SVG stroke-dashoffset (Circumference is 175.9 for radius 28)
+            const circumference = 175.9;
+            const offset = circumference - (globalPercent / 100) * circumference;
+            document.getElementById('global-progress-circle').style.strokeDashoffset = offset;
+        }
+
+        // Reset all checkboxes for the current active client
+        async function resetAllCheckboxes() {
+            if (!activeClientId || !clientsState[activeClientId]) return;
+            const clientName = clientsState[activeClientId].name;
+
+            if (confirm(`האם אתם בטוחים שברצונכם לאפס את כל הסימונים וההערות עבור הלקוח "${clientName}"?`)) {
+                clientsState[activeClientId].checkedState = {};
+                clientsState[activeClientId].notesState = {};
+                await saveClientToCloud(activeClientId);
+                renderChecklist();
+                calculateProgress();
+                renderClientsList();
+                window.showToast(`כרטיס הלקוח "${clientName}" אופס`, "info");
+            }
+        }
+
+        // Export active client report
+        function exportActiveClientProgress() {
+            if (!activeClientId || !clientsState[activeClientId]) {
+                window.showToast("אין לקוח פעיל לייצוא דוח", "info");
+                return;
+            }
+
+            const activeClient = clientsState[activeClientId];
+            let report = `=== דוח העברת לקוח ל-ONBOARDING ===\n`;
+            report += `שם לקוח: ${activeClient.name}\n`;
+            report += `תאריך הפקה: ${new Date().toLocaleDateString('he-IL')} \n`;
+            report += "----------------------------------------\n";
+            
+            let done = 0;
+
+            tasksData.forEach(task => {
+                const isChecked = !!(activeClient.checkedState && activeClient.checkedState[task.id]);
+                if (isChecked) {
+                    done++;
+                }
+                const note = (activeClient.notesState && activeClient.notesState[task.id]) ? ` (הערה: ${activeClient.notesState[task.id]})` : "";
+                report += `[${isChecked ? 'V' : ' '}] ${task.text}${note}\n`;
+            });
+
+            const percent = tasksData.length > 0 ? Math.round((done / tasksData.length) * 100) : 0;
+            report += `----------------------------------------\n`;
+            report += `סטטוס תיק: ${percent === 100 ? 'מאושר להעברה' : 'בתהליך בדיקה'}\n`;
+            report += `סה"כ התקדמות הבקרה: ${percent}% (${done}/${tasksData.length} סעיפים אושרו)\n`;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Onboarding_Handover_${activeClient.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0,10)}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            window.showToast("דוח ההתקדמות הורד בהצלחה!", "success");
+        }
+
+        // Export All Clients Raw Data Backup File (JSON Format)
+        function exportAllClientsData() {
+            try {
+                const dataStr = JSON.stringify(clientsState, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `Onboarding_Handover_Backup_${new Date().toISOString().slice(0,10)}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.showToast("קובץ גיבוי של כלל הלקוחות הורד בהצלחה", "success");
+            } catch (e) {
+                console.error("Backup failed", e);
+                window.showToast("שגיאה ביצירת קובץ הגיבוי", "info");
+            }
+        }
+
+        // Bind interactive functions to window scope for HTML inline onclick
+        window.createNewClient = createNewClient;
+        window.deleteClient = deleteClient;
+        window.switchClient = switchClient;
+        window.toggleTask = toggleTask;
+        window.toggleNoteInput = toggleNoteInput;
+        window.saveNote = saveNote;
+        window.clearNote = clearNote;
+        window.resetAllCheckboxes = resetAllCheckboxes;
+        window.exportActiveClientProgress = exportActiveClientProgress;
+        window.exportAllClientsData = exportAllClientsData;
+    </script>
+</body>
+</html>
